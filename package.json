@@ -1,0 +1,53 @@
+{
+  "name": "bmw-m4-f82-3d-configurator",
+  "version": "1.0.0",
+  "description": "Professional 3D BMW M4 F82 Configurator with real-time customization, dynamic pricing, engine tuning, and 360° preview using Three.js",
+  "keywords": [
+    "bmw",
+    "m4",
+    "f82",
+    "3d",
+    "configurator",
+    "three.js",
+    "webgl",
+    "customization",
+    "car",
+    "tuning"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/bmw-m4-f82-configurator"
+  },
+  "homepage": "https://github.com/yourusername/bmw-m4-f82-configurator#readme",
+  "bugs": {
+    "url": "https://github.com/yourusername/bmw-m4-f82-configurator/issues"
+  },
+  "private": false,
+  "type": "module",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "test": "node tests.mjs",
+    "serve": "python -m http.server 8000"
+  },
+  "devDependencies": {
+    "three": "^0.169.0"
+  },
+  "files": [
+    "index.html",
+    "app.js",
+    "config.js",
+    "state.js",
+    "viewer.js",
+    "ui.js",
+    "style.css",
+    "bmw_m4_f82.glb",
+    "README.md",
+    "LICENSE"
+  ]
+}
+

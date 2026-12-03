@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BMW M4 F82 | Professional 3D Configurator</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <!-- Header Navigation -->
+  <header>
+    <div class="header-left">
+      <span class="logo">⚡ BMW M</span>
+      <div class="header-title">
+        <h1>M4 F82 Configurator</h1>
+        <small>Professional 3D Configuration System</small>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <button id="undoBtn" title="Undo (Ctrl+Z)" class="icon-btn">↶ Undo</button>
+      <button id="redoBtn" title="Redo (Ctrl+Y)" class="icon-btn">↷ Redo</button>
+      <button id="resetBtn" title="Reset to default" class="icon-btn">🔄 Reset</button>
+      <button id="shareBtn" title="Share configuration" class="icon-btn">🔗 Share</button>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <!-- 3D Viewport -->
+    <div id="stage" class="stage-container">
+      <canvas id="canvas"></canvas>
+      <div id="status" class="status-message" hidden></div>
+      <div id="modelStatus" role="status">Ładowanie konfiguratora…</div>
+      <script>if(location.protocol === "file:") document.getElementById("modelStatus").textContent="Otwórz projekt przez START_WINDOWS.bat, Live Server lub localhost. Moduły JS nie działają z file://.";</script>
+
+      <!-- Viewport Controls -->
+      <div class="viewport-controls">
+        <div class="control-group">
+          <button id="doorsBtn" class="control-btn" title="Toggle Doors">🚪 Doors</button>
+          <button id="hoodBtn" class="control-btn" title="Toggle Hood">🔧 Hood</button>
+          <button id="trunkBtn" class="control-btn" title="Toggle Trunk">🧳 Trunk</button>
+          <button id="lightsBtn" class="control-btn" title="Toggle Lights">💡 Lights</button>
+        </div>
+
+        <div class="control-group">
+          <button id="resetViewBtn" class="control-btn">↺ Reset View</button>
+          <button id="autoRotateBtn" class="control-btn">🔄 Auto Rotate</button>
+          <button id="chooseModelBtn" class="control-btn">📂 GLB</button>
+          <button id="screenshotBtn" class="control-btn">📸 Screenshot</button>
+        </div>
+
+        <div class="control-group">
+          <select id="environmentSelect" class="control-select">
+            <option value="studio">Studio</option>
+            <option value="street">Street (background)</option>
+            <option value="track">Track (background)</option>
+            <option value="showroom">Showroom (background)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Photography Mode -->
+      <div id="photoMode" class="photo-mode hidden">
+        <div class="photo-info">📷 Photography Mode - ESC to exit</div>
+      </div>
+    </div>
+
+    <!-- Main Sidebar -->
+    <aside class="sidebar">
+      <!-- Sidebar Tabs -->
+      <div class="sidebar-nav">
+        <button class="tab-btn active" data-tab="versions">📦 Version</button>
+        <button class="tab-btn" data-tab="paint">🎨 Paint</button>
+        <button class="tab-btn" data-tab="wheels">🛞 Wheels</button>
+        <button class="tab-btn" data-tab="chassis">🔧 Chassis</button>
+        <button class="tab-btn" data-tab="body">🏎️ Body</button>
+        <button class="tab-btn" data-tab="tuning">⚡ Tuning</button>
+        <button class="tab-btn" data-tab="interior">🪑 Interior</button>
+        <button class="tab-btn" data-tab="presets">⭐ Presets</button>
+      </div>
+
+      <div class="sidebar-content">
+        <p class="visual-notice">Podgląd 3D: lakier, przyciemnienie szyb, światła i kolor czerwonej tapicerki. Pozostałe opcje zmieniają konfigurację i orientacyjne ceny, nie geometrię modelu.</p>
+        <!-- Versions Tab -->
+        <div class="tab-content active" data-tab="versions">
+          <h3 class="section-title">Base Version</h3>
+          <div class="options-grid" id="versionsGrid"></div>
+
+          <h3 class="section-title">LCI Version</h3>
+          <div class="options-grid" id="lciGrid"></div>
+        </div>
+
+        <!-- Paint Tab -->
+        <div class="tab-content" data-tab="paint">
+          <h3 class="section-title">Factory Colors</h3>
+          <div class="colors-grid" id="factoryColors"></div>
+
+          <h3 class="section-title">Custom Color</h3>
+          <div class="custom-color-picker">
+            <input type="color" id="customColorInput" value="#151515">
+            <input type="number" id="customPriceInput" placeholder="Price in PLN" min="0" max="50000" value="15000">
+            <button id="applyCustomColorBtn">Apply Custom</button>
+          </div>
+        </div>
+
+        <!-- Wheels Tab -->
+        <div class="tab-content" data-tab="wheels">
+          <h3 class="section-title">Wheel Sets</h3>
+          <div class="options-grid" id="wheelsGrid"></div>
+
+          <h3 class="section-title">Suspension</h3>
+          <div class="options-grid" id="suspensionGrid"></div>
+
+          <div class="spec-info" id="wheelSpecs"></div>
+        </div>
+
+        <!-- Chassis Tab -->
+        <div class="tab-content" data-tab="chassis">
+          <h3 class="section-title">Brakes</h3>
+          <div class="options-grid" id="brakesGrid"></div>
+
+          <h3 class="section-title">Window Tint</h3>
+          <div class="options-grid" id="tintGrid"></div>
+
+          <h3 class="section-title">Headlights</h3>
+          <div class="options-grid" id="headlightsGrid"></div>
+
+          <h3 class="section-title">Tail Lights</h3>
+          <div class="options-grid" id="tailLightsGrid"></div>
+        </div>
+
+        <!-- Body Kit Tab -->
+        <div class="tab-content" data-tab="body">
+          <h3 class="section-title">Body Kits</h3>
+          <div class="options-grid checkbox-grid" id="bodyKitsGrid"></div>
+
+          <h3 class="section-title">Carbon Parts</h3>
+          <div class="options-grid checkbox-grid" id="carbonPartsGrid"></div>
+        </div>
+
+        <!-- Tuning Tab -->
+        <div class="tab-content" data-tab="tuning">
+          <h3 class="section-title">Engine Tuning</h3>
+          <div class="options-grid" id="engineTuningGrid"></div>
+
+          <h3 class="section-title">Exhaust System</h3>
+          <div class="options-grid" id="exhaustGrid"></div>
+
+          <div class="performance-stats" id="performanceStats"></div>
+        </div>
+
+        <!-- Interior Tab -->
+        <div class="tab-content" data-tab="interior">
+          <h3 class="section-title">Interior Trim</h3>
+          <div class="options-grid" id="interiorGrid"></div>
+        </div>
+
+        <!-- Presets Tab -->
+        <div class="tab-content" data-tab="presets">
+          <h3 class="section-title">Configuration Presets</h3>
+          <div class="presets-grid" id="presetsGrid"></div>
+
+          <div class="preset-controls">
+            <button id="saveConfigBtn" class="btn-secondary">💾 Save Config</button>
+            <button id="loadConfigBtn" class="btn-secondary">📂 Load Config</button>
+            <button id="compareBtn" class="btn-secondary">⚖️ Compare</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer - Price -->
+      <div class="sidebar-footer">
+        <div class="price-panel">
+          <div class="price-row">
+            <span>Base Model</span>
+            <span id="basePrice">650,000 zł</span>
+          </div>
+          <div class="price-row">
+            <span>Options</span>
+            <span id="optionsPrice" class="price-accent">0 zł</span>
+          </div>
+          <div class="price-row total">
+            <span>Total</span>
+            <span id="totalPrice" class="price-highlight">650,000 zł</span>
+          </div>
+        </div>
+
+        <div class="weight-info" id="weightInfo">
+          Weight: 1700 kg
+        </div>
+
+        <button id="summaryBtn" class="btn-primary">📋 Configuration Summary</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Configuration Summary Modal -->
+  <div id="summaryModal" class="modal">
+    <div class="modal-content">
+      <button class="modal-close" aria-label="Close">✕</button>
+      <div class="modal-header">📋 Configuration Summary</div>
+      
+      <div class="summary-sections">
+        <div class="summary-section">
+          <h4>Base Configuration</h4>
+          <div id="summaryBase"></div>
+        </div>
+
+        <div class="summary-section">
+          <h4>Performance</h4>
+          <div id="summaryPerformance"></div>
+        </div>
+
+        <div class="summary-section">
+          <h4>Customization</h4>
+          <div id="summaryCustom"></div>
+        </div>
+
+        <div class="summary-section price-section">
+          <h4>Total Price</h4>
+          <div id="summaryPrice" class="price-highlight" style="font-size: 24px; font-weight: 700;"></div>
+        </div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="exportPdfBtn" class="btn-primary">📄 Export PDF</button>
+        <button id="copySummaryLink" class="btn-secondary">📋 Copy Link</button>
+        <button id="downloadJsonBtn" class="btn-secondary">⬇️ Download JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison Modal -->
+  <div id="compareModal" class="modal">
+    <div class="modal-content">
+      <button class="modal-close" aria-label="Close">✕</button>
+      <div class="modal-header">⚖️ Configuration Comparison</div>
+      
+      <div class="comparison-table" id="comparisonTable"></div>
+
+      <div class="summary-actions">
+        <button id="savePreviousBtn" class="btn-secondary">💾 Save Current</button>
+        <button id="swapComparisonBtn" class="btn-secondary">⇄ Swap</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-content">
+      <span>BMW M4 F82 Professional 3D Configurator v1.1</span>
+      <span>•</span>
+      <span>Model by <a href="https://sketchfab.com/3d-models/bmw-m4-f82-8e87379f40fd40dcac0a751e22c1a188" target="_blank">Sketchfab</a></span>
+      <span>•</span>
+      <span>Powered by <a href="https://threejs.org" target="_blank">Three.js</a></span>
+    </div>
+  </footer>
+
+  <!-- Configuration Input (Hidden) -->
+  <input type="file" id="configFile" accept=".json" hidden>
+  <input type="file" id="modelFile" accept=".glb" hidden>
+
+  <script type="module" src="app.js"></script>
+</body>
+
+</html>
